@@ -1,13 +1,82 @@
 # Driftlog
 
-Driftlog is a library of conflict-free replicated data types (CRDTs).
-Two replicas edit the same data offline.
-Then they merge without conflicts.
-Any delivery order produces the same result.
+Edit the same data on two disconnected replicas, then merge the changes in either order. Driftlog implements conflict-free replicated data types in Gleam on Erlang/OTP.
 
-The stack is Gleam, Erlang/OTP, and gleeunit.
+[Development plan and acceptance checks](DIRECTION.md)
 
-## Value
+## Requirements
+
+- Erlang/OTP 26 or newer
+- Gleam 1.18 or newer
+
+Gleam needs Erlang on the `PATH`.
+On Windows, add the Gleam install directory to the `PATH`.
+
+## Setup
+
+Download the locked dependencies.
+
+```sh
+gleam deps download
+```
+
+## Run the demo
+
+The demo starts a sync server and two replicas.
+The replicas edit a document offline.
+Then they exchange updates over sockets.
+They converge to the same state.
+
+```sh
+gleam run
+```
+
+Replay each fixture through a real server.
+
+```sh
+gleam run -- replay fixtures/concurrent-typing.json
+gleam run -- replay fixtures/field-notes.json
+gleam run -- replay fixtures/team-tags.json
+```
+
+Run a standalone server on port `0`.
+
+```sh
+gleam run -- server 0
+```
+
+The `replay` mode runs a fixture through a real server.
+The `server` mode runs a standalone server on a port.
+Port `0` asks the OS for a free port.
+
+The fixtures directory holds sample data.
+It contains three scenarios.
+Each scenario has a base document, offline edits, and the expected result.
+
+## Build
+
+```sh
+gleam build
+```
+
+Run the formatter check.
+
+```sh
+gleam format --check src test
+```
+
+Run all local checks.
+
+```sh
+gleam format --check src test
+gleam check
+gleam test
+gleam build
+```
+
+CI also replays all three fixture scenarios.
+
+## Merging replicas
 
 Driftlog keeps edits local during disconnection.
 Replicas merge by stable operation identifiers.
@@ -59,55 +128,6 @@ This is the property the tests check.
 
 Delta exchange uses the known operation ids from each peer.
 It does not require a contiguous cursor.
-
-## Requirements
-
-- Erlang/OTP 26 or newer
-- Gleam 1.18 or newer
-
-Gleam needs Erlang on the `PATH`.
-On Windows, add the Gleam install directory to the `PATH`.
-
-## Setup
-
-Download the locked dependencies.
-
-```sh
-gleam deps download
-```
-
-## Run the demo
-
-The demo starts a sync server and two replicas.
-The replicas edit a document offline.
-Then they exchange updates over sockets.
-They converge to the same state.
-
-```sh
-gleam run
-```
-
-Replay each fixture through a real server.
-
-```sh
-gleam run -- replay fixtures/concurrent-typing.json
-gleam run -- replay fixtures/field-notes.json
-gleam run -- replay fixtures/team-tags.json
-```
-
-Run a standalone server on port `0`.
-
-```sh
-gleam run -- server 0
-```
-
-The `replay` mode runs a fixture through a real server.
-The `server` mode runs a standalone server on a port.
-Port `0` asks the OS for a free port.
-
-The fixtures directory holds sample data.
-It contains three scenarios.
-Each scenario has a base document, offline edits, and the expected result.
 
 ## Sample output
 
@@ -221,29 +241,6 @@ The suite has 76 deterministic tests.
 It covers data types, merge properties, protocol framing, and socket exchange.
 The random-edit tests use a seeded generator.
 The sync tests use an in-memory server.
-
-## Build
-
-```sh
-gleam build
-```
-
-Run the formatter check.
-
-```sh
-gleam format --check src test
-```
-
-Run all local checks.
-
-```sh
-gleam format --check src test
-gleam check
-gleam test
-gleam build
-```
-
-CI also replays all three fixture scenarios.
 
 ## Architecture
 
